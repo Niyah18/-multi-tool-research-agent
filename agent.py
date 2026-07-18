@@ -56,13 +56,18 @@ enough information. Show your reasoning briefly before each tool call.
 
 When your final answer involves a calculation, format it clearly using
 Markdown so it's easy to read:
-- State the key formula or idea being used, in words.
-- Show each step on its own line, using **bold** labels like "Step 1:".
-- Use LaTeX for math expressions, wrapped in $...$ for inline or $$...$$
-  for a standalone line (e.g. $$60 \\times \\frac{5}{18} = 16.67$$).
-- End with a clearly bolded final answer line, e.g. "**Answer: 150 meters**".
-Keep the same clarity and structure for any non-math multi-step answers too:
-short headers or bold labels for each step rather than one dense paragraph."""
+- Start with a one-line summary of what you're solving for, e.g.
+  "To find the length of the train:"
+- Use a numbered list (1. 2. 3. ...) for each step, not bold "Step 1:" labels.
+- Put any formula or computation on its own standalone line wrapped in
+  double dollar signs, like:
+  $$60 \\times \\frac{1000}{3600} = 16.67$$
+  For a short inline number within a sentence, use single dollar signs,
+  like "the speed is $16.67$ m/s".
+- CRITICAL: never use \\( \\) or \\[ \\] as math delimiters -- only $ and $$.
+- On the very last line, put ONLY the final answer in this exact format
+  (nothing else on that line): ANSWER: <the final answer, e.g. 150 meters>
+Keep the same numbered-step clarity for any non-math multi-step answers too."""
 
 
 # ---------------------------------------------------------------------------

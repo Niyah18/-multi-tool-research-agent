@@ -13,10 +13,49 @@ This gives you:
   they returned -- this is the part worth showing off in an interview.
 """
 
+import os
+import re
+
 import streamlit as st
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 
+# On Streamlit Community Cloud, API keys are set via the app's "Secrets"
+# panel (st.secrets) rather than a local .env file. Bridge them into
+# environment variables here so agent.py / tools.py (which read from
+# os.environ) work unchanged both locally and when deployed.
+for key in ("GROQ_API_KEY", "TAVILY_API_KEY"):
+    if key in st.secrets and key not in os.environ:
+        os.environ[key] = st.secrets[key]
+
 from agent import build_agent
+
+
+def fix_latex_delimiters(text: str) -> str:
+    """
+    Some LLMs output LaTeX using \\( \\) and \\[ \\] delimiters, which
+    Streamlit's markdown renderer does NOT understand -- it only renders
+    $...$ (inline) and $$...$$ (block). This converts the former to the
+    latter so math always displays correctly regardless of what the model
+    produced.
+    """
+    text = re.sub(r"\\\[(.+?)\\\]", r"$$\1$$", text, flags=re.DOTALL)
+    text = re.sub(r"\\\((.+?)\\\)", r"$\1$", text, flags=re.DOTALL)
+    return text
+
+
+def split_answer_line(text: str):
+    """
+    The system prompt asks the model to end calculation answers with a
+    line like 'ANSWER: 150 meters'. Pull that out so it can be rendered
+    in its own highlighted box, separate from the step-by-step reasoning.
+    Returns (body_text, answer_text_or_None).
+    """
+    match = re.search(r"^ANSWER:\s*(.+)$", text, flags=re.MULTILINE)
+    if not match:
+        return text, None
+    answer = match.group(1).strip()
+    body = text[: match.start()].rstrip()
+    return body, answer
 
 st.set_page_config(
     page_title="Multi-Tool Research Agent",
@@ -55,7 +94,10 @@ if "history" not in st.session_state:
 # Render past messages
 for turn in st.session_state.history:
     with st.chat_message(turn["role"]):
-        st.markdown(turn["content"])
+        body, answer = split_answer_line(fix_latex_delimiters(turn["content"]))
+        st.markdown(body)
+        if answer:
+            st.success(f"**Answer:** {answer}")
         if turn.get("trace"):
             with st.expander("Show agent reasoning trace"):
                 for step in turn["trace"]:
@@ -88,7 +130,10 @@ if user_input:
                 trace_lines.append(f"↩️ **Tool result:** {content}")
 
         final_answer = result["messages"][-1].content
-        st.markdown(final_answer)
+        body, answer = split_answer_line(fix_latex_delimiters(final_answer))
+        st.markdown(body)
+        if answer:
+            st.success(f"**Answer:** {answer}")
 
         if trace_lines:
             with st.expander("Show agent reasoning trace"):
